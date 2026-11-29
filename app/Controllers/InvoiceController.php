@@ -92,7 +92,7 @@ class InvoiceController extends BaseController
 
         try {
             $invoiceNumber = trim($this->request->getPost('invoice_number') ?? '');
-            if (empty($invoiceNumber)) {
+            if (empty($invoiceNumber) || $db->table('invoices')->where('invoice_number', $invoiceNumber)->countAllResults() > 0) {
                 $invoiceNumber = generate_doc_number('INV', 'invoices', 'invoice_number', $db);
             }
 
@@ -224,10 +224,30 @@ class InvoiceController extends BaseController
         $returns = $returnModel->where('invoice_id', $id)->orderBy('return_date', 'ASC')->findAll();
 
         $db = Database::connect();
-        $journals = $db->table('journals')
+        $receiptIds = array_column($receipts, 'id');
+        $returnIds  = array_column($returns, 'id');
+
+        $journalBuilder = $db->table('journals');
+        $journalBuilder->groupStart()
             ->where('ref_type', 'invoice')
             ->where('ref_id', $id)
-            ->get()->getResultArray();
+        ->groupEnd();
+
+        if (!empty($receiptIds)) {
+            $journalBuilder->orGroupStart()
+                ->where('ref_type', 'receipt')
+                ->whereIn('ref_id', $receiptIds)
+            ->groupEnd();
+        }
+
+        if (!empty($returnIds)) {
+            $journalBuilder->orGroupStart()
+                ->where('ref_type', 'return')
+                ->whereIn('ref_id', $returnIds)
+            ->groupEnd();
+        }
+
+        $journals = $journalBuilder->orderBy('id', 'ASC')->get()->getResultArray();
 
         $journalDetails = [];
         if (!empty($journals)) {

@@ -109,7 +109,7 @@ class ReturnController extends BaseController
 
         try {
             $returnNumber = trim($this->request->getPost('return_number') ?? '');
-            if (empty($returnNumber)) {
+            if (empty($returnNumber) || $db->table('returns')->where('return_number', $returnNumber)->countAllResults() > 0) {
                 $returnNumber = generate_doc_number('RET', 'returns', 'return_number', $db);
             }
 

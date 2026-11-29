@@ -63,15 +63,23 @@
         $('#input-grand-total').val(grandTotal.toFixed(2));
     }
 
-    // Toggle Payment Type -> Due Date display
+    // Toggle Payment Type -> Due Date display & AIS Logic box
     function togglePaymentType() {
         const pType = $('input[name="payment_type"]:checked').val();
         if (pType === 'kredit') {
             $('#due-date-container').slideDown(200);
             $('#due_date').prop('required', true);
+            $('#info-cash-journal')
+                .removeClass('text-success font-weight-bold')
+                .addClass('text-muted')
+                .html('<em>*Kredit: Pelunasan dicatat nanti saat kas diterima di menu Penerimaan Kas.</em>');
         } else {
             $('#due-date-container').slideUp(200);
             $('#due_date').prop('required', false);
+            $('#info-cash-journal')
+                .removeClass('text-muted')
+                .addClass('text-success font-weight-bold')
+                .html('<i class="fas fa-check-circle mr-1"></i> Tunai Aktif: Otomatis pelunasan <strong>(Dr) 1100 Kas</strong> | <strong>(Cr) 1200 Piutang Usaha</strong>.');
         }
     }
 
@@ -81,9 +89,11 @@
         if (isPkp) {
             $('#tax-rate-container').slideDown(200);
             $('#tax-summary-row').show();
+            $('#info-tax-journal').show();
         } else {
             $('#tax-rate-container').slideUp(200);
             $('#tax-summary-row').hide();
+            $('#info-tax-journal').hide();
         }
         calculateTotals();
     }

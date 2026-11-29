@@ -96,7 +96,7 @@ class ReceiptController extends BaseController
                 return redirect()->back()->withInput()->with('error', 'Jumlah pembayaran melebihi sisa piutang (Sisa: ' . format_rupiah($remaining) . ').');
             }
             $receiptNumber = trim($this->request->getPost('receipt_number') ?? '');
-            if (empty($receiptNumber)) {
+            if (empty($receiptNumber) || $db->table('receipts')->where('receipt_number', $receiptNumber)->countAllResults() > 0) {
                 $receiptNumber = generate_doc_number('RCP', 'receipts', 'receipt_number', $db);
             }
 

@@ -49,20 +49,22 @@ if (!function_exists('generate_doc_number')) {
         $yearMonth = date('Ym');
         $searchPrefix = "{$prefix}-{$yearMonth}-";
 
-        $builder = $db->table($tableName);
-        $builder->like($fieldName, $searchPrefix, 'after');
-        $builder->orderBy($fieldName, 'DESC');
-        $lastRecord = $builder->get(1)->getRow();
+        $rows = $db->table($tableName)
+            ->select($fieldName)
+            ->like($fieldName, $searchPrefix, 'after')
+            ->get()
+            ->getResultArray();
 
-        if ($lastRecord && !empty($lastRecord->$fieldName)) {
-            $lastCode = $lastRecord->$fieldName;
-            $parts = explode('-', $lastCode);
-            $lastSeq = (int) end($parts);
-            $nextSeq = $lastSeq + 1;
-        } else {
-            $nextSeq = 1;
+        $maxSeq = 0;
+        foreach ($rows as $row) {
+            $code = (string) ($row[$fieldName] ?? '');
+            $parts = explode('-', $code);
+            $seq = (int) end($parts);
+            if ($seq > $maxSeq) {
+                $maxSeq = $seq;
+            }
         }
 
-        return sprintf('%s-%s-%04d', $prefix, $yearMonth, $nextSeq);
+        return sprintf('%s-%s-%04d', $prefix, $yearMonth, $maxSeq + 1);
     }
 }
