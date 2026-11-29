@@ -35,12 +35,22 @@ class SettingController extends BaseController
 
     public function update()
     {
-        $companyName    = $this->request->getPost('company_name');
-        $companyPhone   = $this->request->getPost('company_phone');
-        $companyEmail   = $this->request->getPost('company_email');
-        $companyAddress = $this->request->getPost('company_address');
+        $rules = [
+            'company_name'     => 'required|min_length[2]|max_length[150]',
+            'company_email'    => 'permit_empty|valid_email',
+            'default_tax_rate' => 'required|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('error', $this->validator->listErrors());
+        }
+
+        $companyName    = trim((string) $this->request->getPost('company_name'));
+        $companyPhone   = trim((string) $this->request->getPost('company_phone'));
+        $companyEmail   = trim((string) $this->request->getPost('company_email'));
+        $companyAddress = trim((string) $this->request->getPost('company_address'));
         $isPkp          = $this->request->getPost('is_pkp') !== null ? '1' : '0';
-        $defaultTaxRate = $this->request->getPost('default_tax_rate') ?? '12.00';
+        $defaultTaxRate = (string) ($this->request->getPost('default_tax_rate') ?? '12.00');
 
         $this->settingModel->setVal('company_name', $companyName);
         $this->settingModel->setVal('company_phone', $companyPhone);

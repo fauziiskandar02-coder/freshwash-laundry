@@ -121,16 +121,25 @@ class ReportController extends BaseController
                     ->get()->getResultArray();
             }
 
+            // Map total retur potong_piutang per faktur agar Debit faktur menampilkan nilai awal sebelum dikurangi retur
+            $returnsByInvoice = [];
+            foreach ($returns as $ret) {
+                $invId = (int) $ret['invoice_id'];
+                $returnsByInvoice[$invId] = ($returnsByInvoice[$invId] ?? 0.00) + (float) $ret['grand_total'];
+            }
+
             // 4. Gabungkan mutasi secara kronologis
             $transactions = [];
 
             foreach ($invoices as $inv) {
+                $originalDebit = (float) $inv['grand_total'] + ($returnsByInvoice[(int) $inv['id']] ?? 0.00);
                 $transactions[] = [
                     'date'        => $inv['invoice_date'],
+                    'sort_order'  => 1,
                     'doc_number'  => $inv['invoice_number'],
                     'type'        => 'Faktur Penjualan',
                     'description' => "Penjualan Faktur ({$inv['payment_type']})",
-                    'debit'       => (float) $inv['grand_total'],
+                    'debit'       => $originalDebit,
                     'credit'      => 0.00,
                 ];
             }
@@ -138,6 +147,7 @@ class ReportController extends BaseController
             foreach ($receipts as $rcp) {
                 $transactions[] = [
                     'date'        => $rcp['payment_date'],
+                    'sort_order'  => 2,
                     'doc_number'  => $rcp['receipt_number'],
                     'type'        => 'Penerimaan Kas',
                     'description' => "Pelunasan via {$rcp['payment_method']}",
@@ -149,6 +159,7 @@ class ReportController extends BaseController
             foreach ($returns as $ret) {
                 $transactions[] = [
                     'date'        => $ret['return_date'],
+                    'sort_order'  => 3,
                     'doc_number'  => $ret['return_number'],
                     'type'        => 'Retur Penjualan',
                     'description' => 'Potong Piutang Retur Layanan',
@@ -157,9 +168,10 @@ class ReportController extends BaseController
                 ];
             }
 
-            // Urutkan berdasarkan tanggal ASC
+            // Urutkan berdasarkan tanggal ASC, lalu urutan dokumen
             usort($transactions, function ($a, $b) {
-                return strcmp($a['date'], $b['date']);
+                $cmp = strcmp($a['date'], $b['date']);
+                return $cmp !== 0 ? $cmp : ($a['sort_order'] <=> $b['sort_order']);
             });
 
             // Hitung saldo berjalan (Running Balance)
@@ -236,11 +248,15 @@ class ReportController extends BaseController
         $invoices = $builder->orderBy('invoices.invoice_date', 'ASC')->get()->getResultArray();
 
         $filename = "Laporan_Penjualan_{$startDate}_sd_{$endDate}.csv";
+        $safeCsvCell = static function ($val): string {
+            $str = (string) $val;
+            if ($str !== '' && in_array($str[0], ['=', '+', '-', '@'], true)) {
+                return "'" . $str;
+            }
+            return $str;
+        };
 
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename=' . $filename);
-
-        $output = fopen('php://output', 'w');
+        $output = fopen('php://temp', 'r+');
         // Add UTF-8 BOM for Excel
         fputs($output, "\xEF\xBB\xBF");
 
@@ -248,9 +264,9 @@ class ReportController extends BaseController
 
         foreach ($invoices as $row) {
             fputcsv($output, [
-                $row['invoice_number'],
+                $safeCsvCell($row['invoice_number']),
                 $row['invoice_date'],
-                $row['customer_name'],
+                $safeCsvCell($row['customer_name']),
                 strtoupper($row['payment_type']),
                 $row['is_pkp'] ? 'PKP' : 'Non-PKP',
                 $row['subtotal'],
@@ -262,8 +278,14 @@ class ReportController extends BaseController
             ]);
         }
 
+        rewind($output);
+        $csvContent = stream_get_contents($output);
         fclose($output);
-        exit;
+
+        return $this->response
+            ->setHeader('Content-Type', 'text/csv; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody($csvContent);
     }
 
     /**
@@ -344,14 +366,22 @@ class ReportController extends BaseController
                 ->get()->getResultArray();
         }
 
+        $returnsByInvoice = [];
+        foreach ($returns as $ret) {
+            $invId = (int) $ret['invoice_id'];
+            $returnsByInvoice[$invId] = ($returnsByInvoice[$invId] ?? 0.00) + (float) $ret['grand_total'];
+        }
+
         $transactions = [];
         foreach ($invoices as $inv) {
+            $originalDebit = (float) $inv['grand_total'] + ($returnsByInvoice[(int) $inv['id']] ?? 0.00);
             $transactions[] = [
                 'date'        => $inv['invoice_date'],
+                'sort_order'  => 1,
                 'doc_number'  => $inv['invoice_number'],
                 'type'        => 'Faktur Penjualan',
                 'description' => "Penjualan Faktur ({$inv['payment_type']})",
-                'debit'       => (float) $inv['grand_total'],
+                'debit'       => $originalDebit,
                 'credit'      => 0.00,
             ];
         }
@@ -359,6 +389,7 @@ class ReportController extends BaseController
         foreach ($receipts as $rcp) {
             $transactions[] = [
                 'date'        => $rcp['payment_date'],
+                'sort_order'  => 2,
                 'doc_number'  => $rcp['receipt_number'],
                 'type'        => 'Penerimaan Kas',
                 'description' => "Pelunasan via {$rcp['payment_method']}",
@@ -370,6 +401,7 @@ class ReportController extends BaseController
         foreach ($returns as $ret) {
             $transactions[] = [
                 'date'        => $ret['return_date'],
+                'sort_order'  => 3,
                 'doc_number'  => $ret['return_number'],
                 'type'        => 'Retur Penjualan',
                 'description' => 'Potong Piutang Retur Layanan',
@@ -379,7 +411,8 @@ class ReportController extends BaseController
         }
 
         usort($transactions, function ($a, $b) {
-            return strcmp($a['date'], $b['date']);
+            $cmp = strcmp($a['date'], $b['date']);
+            return $cmp !== 0 ? $cmp : ($a['sort_order'] <=> $b['sort_order']);
         });
 
         $ledger = [];

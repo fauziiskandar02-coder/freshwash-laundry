@@ -247,11 +247,18 @@
                 display: none !important;
             }
             .thermal-ticket {
-                width: 100% !important;
-                max-width: 100% !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
                 padding: 4px 0 !important;
+                margin: 0 auto !important;
+            }
+            .thermal-ticket.paper-58mm {
+                width: 58mm !important;
+                max-width: 58mm !important;
+            }
+            .thermal-ticket.paper-80mm {
+                width: 80mm !important;
+                max-width: 80mm !important;
             }
             .thermal-ticket::after {
                 display: none !important;

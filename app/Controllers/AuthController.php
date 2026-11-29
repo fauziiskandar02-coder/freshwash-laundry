@@ -18,9 +18,9 @@ class AuthController extends BaseController
     public function processLogin()
     {
         $email    = trim($this->request->getPost('email') ?? '');
-        $password = trim($this->request->getPost('password') ?? '');
+        $password = (string) ($this->request->getPost('password') ?? '');
 
-        if (empty($email) || empty($password)) {
+        if (empty($email) || $password === '') {
             return redirect()->back()->withInput()->with('error', 'Silakan isi email dan password.');
         }
 
@@ -35,6 +35,7 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Akun Anda dinonaktifkan. Hubungi administrator.');
         }
 
+        session()->regenerate(true);
         session()->set([
             'is_logged_in' => true,
             'user_id'      => $user['id'],
@@ -54,7 +55,8 @@ class AuthController extends BaseController
         $userModel = new UserModel();
         $user = $userModel->where('email', $email)->first();
 
-        if ($user) {
+        if ($user && (int)$user['is_active'] === 1) {
+            session()->regenerate(true);
             session()->set([
                 'is_logged_in' => true,
                 'user_id'      => $user['id'],
@@ -65,7 +67,7 @@ class AuthController extends BaseController
             return redirect()->to(base_url('dashboard'))->with('success', "Selamat datang, {$user['name']}!");
         }
 
-        return redirect()->to(base_url('login'));
+        return redirect()->to(base_url('login'))->with('error', 'Akun demo tidak aktif atau tidak ditemukan.');
     }
 
     public function register()

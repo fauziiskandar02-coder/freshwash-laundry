@@ -37,7 +37,7 @@
                         <label class="form-label font-weight-bold">
                             Kata Sandi (Password) <?= $user ? '<span class="text-muted font-weight-normal">(Kosongkan jika tidak diubah)</span>' : '<span class="text-danger">*</span>' ?>
                         </label>
-                        <input type="password" class="form-control" name="password" placeholder="Minimal 6 karakter" <?= $user ? '' : 'required' ?>>
+                        <input type="password" class="form-control" name="password" minlength="6" placeholder="Minimal 6 karakter" <?= $user ? '' : 'required' ?>>
                     </div>
 
                     <div class="form-group mb-3">

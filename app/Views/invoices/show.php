@@ -6,7 +6,7 @@
         <h1 class="text-dark font-weight-bold mb-1" style="font-size: 1.5rem;">Faktur #<?= esc($invoice['invoice_number']) ?></h1>
         <p class="text-muted mb-0 small">Diterbitkan pada <?= format_tanggal_indo($invoice['invoice_date']) ?> oleh <?= esc($invoice['creator_name'] ?? 'Admin') ?></p>
     </div>
-    <div class="d-flex" style="gap: 8px;">
+    <div class="d-flex flex-wrap" style="gap: 8px;">
         <a href="<?= base_url('invoices') ?>" class="btn btn-outline-secondary btn-sm">
             <i class="fas fa-arrow-left mr-1"></i> Daftar
         </a>

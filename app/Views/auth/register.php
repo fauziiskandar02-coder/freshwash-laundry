@@ -235,7 +235,7 @@
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="fas fa-lock"></i></span>
                                 </div>
-                                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                                <input type="password" name="password" id="regPassword" minlength="6" class="form-control" placeholder="••••••••" required>
                             </div>
                         </div>
 
@@ -245,7 +245,7 @@
                                 <div class="input-group-prepend">
                                     <span class="input-group-text"><i class="fas fa-shield-alt"></i></span>
                                 </div>
-                                <input type="password" name="password_confirm" class="form-control" placeholder="••••••••" required>
+                                <input type="password" name="password_confirm" id="regPasswordConfirm" minlength="6" class="form-control" placeholder="••••••••" required>
                             </div>
                         </div>
 

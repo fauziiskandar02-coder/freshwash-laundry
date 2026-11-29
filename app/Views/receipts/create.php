@@ -69,7 +69,7 @@
                         <!-- Jumlah Uang yang Diterima -->
                         <div class="col-md-6 mb-3">
                             <label class="form-label font-weight-bold">Jumlah Pembayaran Diterima (Rp) <span class="text-danger">*</span></label>
-                            <input type="number" step="1000" min="1" class="form-control font-weight-bold text-dark" name="amount" id="amount" placeholder="0" required>
+                            <input type="number" step="1" min="1" class="form-control font-weight-bold text-dark" name="amount" id="amount" placeholder="0" required>
                             <small class="text-muted">Bisa diisi nominal penuh atau sebagian (cicilan).</small>
                         </div>
 

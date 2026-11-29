@@ -149,6 +149,15 @@
         }, 14000);
     </script>
 
+    <script>
+        window.BASE_URL = "<?= base_url() ?>";
+        $(document).ready(function() {
+            if ($.fn.select2) {
+                $('.select2').select2({ width: '100%' });
+            }
+        });
+    </script>
+
     <?= $this->renderSection('scripts') ?>
 </body>
 </html>

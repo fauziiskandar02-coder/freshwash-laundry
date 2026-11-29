@@ -70,7 +70,9 @@ class InvoiceController extends BaseController
         $rules = [
             'customer_id'   => 'required|numeric',
             'invoice_date'  => 'required|valid_date',
+            'due_date'      => 'permit_empty|valid_date',
             'payment_type'  => 'required|in_list[tunai,kredit]',
+            'tax_rate'      => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
             'item_id.*'     => 'permit_empty',
             'item_name.*'   => 'required',
             'quantity.*'    => 'required|numeric|greater_than[0]',
@@ -97,36 +99,39 @@ class InvoiceController extends BaseController
             $customerId  = (int) $this->request->getPost('customer_id');
             $invoiceDate = $this->request->getPost('invoice_date');
             $paymentType = $this->request->getPost('payment_type');
-            $dueDate     = ($paymentType === 'kredit') ? $this->request->getPost('due_date') : null;
+            $rawDueDate  = trim((string) ($this->request->getPost('due_date') ?? ''));
+            $dueDate     = ($paymentType === 'kredit') ? ($rawDueDate !== '' ? $rawDueDate : $invoiceDate) : null;
             $isPkp       = $this->request->getPost('is_pkp') !== null ? 1 : 0;
-            $taxRate     = $isPkp ? (float) $this->request->getPost('tax_rate') : 0.00;
+            $taxRate     = $isPkp ? max(0, min(100, (float) $this->request->getPost('tax_rate'))) : 0.00;
             $notes       = $this->request->getPost('notes');
 
             // Kalkulasi Baris Item
-            $itemIds        = $this->request->getPost('item_id') ?? [];
-            $itemNames      = $this->request->getPost('item_name') ?? [];
-            $quantities     = $this->request->getPost('quantity') ?? [];
-            $unitPrices     = $this->request->getPost('unit_price') ?? [];
-            $discountTypes  = $this->request->getPost('discount_type') ?? [];
-            $discountValues = $this->request->getPost('discount_value') ?? [];
+            $itemIds        = array_values((array) ($this->request->getPost('item_id') ?? []));
+            $itemNames      = array_values((array) ($this->request->getPost('item_name') ?? []));
+            $quantities     = array_values((array) ($this->request->getPost('quantity') ?? []));
+            $unitPrices     = array_values((array) ($this->request->getPost('unit_price') ?? []));
+            $discountTypes  = array_values((array) ($this->request->getPost('discount_type') ?? []));
+            $discountValues = array_values((array) ($this->request->getPost('discount_value') ?? []));
 
             $subtotal      = 0.00;
             $discountTotal = 0.00;
             $linesData     = [];
 
             for ($i = 0; $i < count($itemNames); $i++) {
-                $qty       = (float) ($quantities[$i] ?? 1);
-                $price     = (float) ($unitPrices[$i] ?? 0);
+                $qty       = max(0, (float) ($quantities[$i] ?? 1));
+                $price     = max(0, (float) ($unitPrices[$i] ?? 0));
                 $rawTotal  = $qty * $price;
                 $discType  = $discountTypes[$i] ?? 'none';
-                $discVal   = (float) ($discountValues[$i] ?? 0);
+                $discVal   = max(0, (float) ($discountValues[$i] ?? 0));
                 $discAmt   = 0.00;
 
                 if ($discType === 'percentage') {
+                    $discVal = min(100, $discVal);
                     $discAmt = ($rawTotal * $discVal) / 100;
                 } elseif ($discType === 'amount') {
                     $discAmt = min($rawTotal, $discVal);
                 }
+                $discAmt   = min($rawTotal, max(0, $discAmt));
 
                 $lineTotal = max(0, $rawTotal - $discAmt);
 
@@ -135,7 +140,7 @@ class InvoiceController extends BaseController
 
                 $linesData[] = [
                     'item_id'         => !empty($itemIds[$i]) ? (int) $itemIds[$i] : null,
-                    'item_name'       => trim($itemNames[$i]),
+                    'item_name'       => trim((string) ($itemNames[$i] ?? '')),
                     'quantity'        => $qty,
                     'unit_price'      => $price,
                     'discount_type'   => $discType,
@@ -173,14 +178,18 @@ class InvoiceController extends BaseController
                 'notes'          => $notes,
             ];
 
-            $this->invoiceModel->insert($invoiceData);
+            if (!$this->invoiceModel->insert($invoiceData)) {
+                throw new \Exception('Gagal menyimpan header faktur: ' . implode(', ', $this->invoiceModel->errors()));
+            }
             $invoiceId = $this->invoiceModel->getInsertID();
 
             // 2. Simpan Lines
             foreach ($linesData as &$line) {
                 $line['invoice_id'] = $invoiceId;
             }
-            $this->lineModel->insertBatch($linesData);
+            if (!$this->lineModel->insertBatch($linesData)) {
+                throw new \Exception('Gagal menyimpan detail item faktur.');
+            }
 
             // 3. Automasi Jurnal Akuntansi (AIS Engine)
             $journalService = new JournalService();

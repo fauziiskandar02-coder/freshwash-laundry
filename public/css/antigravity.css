@@ -1345,7 +1345,7 @@ body.sidebar-mini .main-footer {
     border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.9), rgba(186,230,253,0.4));
     box-shadow:
-        -12px -6px 0 3px radial-gradient(circle, rgba(255,255,255,0.8), transparent),
+        -12px -6px 0 3px rgba(255, 255, 255, 0.8),
         -20px -14px 0 1px rgba(186, 230, 253, 0.6),
         8px -18px 0 4px rgba(224, 242, 254, 0.5),
         -6px -24px 0 2px rgba(186, 230, 253, 0.4);
@@ -1661,7 +1661,7 @@ body.sidebar-mini .main-footer {
     body::after {
         display: none !important;
     }
-    .main-sidebar, .main-navbar, .floating-laundry-mascot, .bubble-container, .no-print {
+    .main-sidebar, .main-navbar, .floating-laundry-mascot, .floating-laundry-mascot-wrapper, .bubble-container, .bubble-container-bg, .bubble-container-fg, .no-print {
         display: none !important;
     }
     .main-content {

@@ -35,7 +35,7 @@ class ItemController extends BaseController
     {
         $rules = [
             'name'       => 'required|min_length[3]|max_length[150]',
-            'sell_price' => 'required|numeric',
+            'sell_price' => 'required|numeric|greater_than_equal_to[0]',
         ];
 
         if (!$this->validate($rules)) {
@@ -83,7 +83,7 @@ class ItemController extends BaseController
 
         $rules = [
             'name'       => 'required|min_length[3]|max_length[150]',
-            'sell_price' => 'required|numeric',
+            'sell_price' => 'required|numeric|greater_than_equal_to[0]',
         ];
 
         if (!$this->validate($rules)) {
@@ -103,8 +103,24 @@ class ItemController extends BaseController
 
     public function delete($id)
     {
-        $this->itemModel->delete($id);
-        return redirect()->to(base_url('items'))->with('success', 'Layanan jasa berhasil dihapus.');
+        $item = $this->itemModel->find($id);
+        if (!$item) {
+            return redirect()->to(base_url('items'))->with('error', 'Layanan jasa tidak ditemukan.');
+        }
+
+        $db = \Config\Database::connect();
+        $usedInInvoices = $db->table('invoice_lines')->where('item_id', $id)->countAllResults() > 0;
+        $usedInReturns  = $db->table('return_lines')->where('item_id', $id)->countAllResults() > 0;
+        if ($usedInInvoices || $usedInReturns) {
+            return redirect()->to(base_url('items'))->with('error', 'Layanan tidak dapat dihapus karena sudah digunakan dalam transaksi. Nonaktifkan saja statusnya.');
+        }
+
+        try {
+            $this->itemModel->delete($id);
+            return redirect()->to(base_url('items'))->with('success', 'Layanan jasa berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->to(base_url('items'))->with('error', 'Gagal menghapus layanan jasa.');
+        }
     }
 
     /**

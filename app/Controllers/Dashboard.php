@@ -15,12 +15,14 @@ class Dashboard extends BaseController
         $db = Database::connect();
         helper('format');
 
-        $currentMonth = date('Y-m');
+        $monthStart = date('Y-m-01');
+        $monthEnd   = date('Y-m-t');
 
         // 1. Total Pendapatan Faktur Bulan Ini
         $revRow = $db->table('invoices')
             ->selectSum('grand_total')
-            ->like('invoice_date', $currentMonth, 'after')
+            ->where('invoice_date >=', $monthStart)
+            ->where('invoice_date <=', $monthEnd)
             ->get()->getRow();
         $monthlyRevenue = (float) ($revRow->grand_total ?? 0);
 
@@ -34,7 +36,8 @@ class Dashboard extends BaseController
         // 3. Total Kas Diterima Bulan Ini
         $rcpRow = $db->table('receipts')
             ->selectSum('amount')
-            ->like('payment_date', $currentMonth, 'after')
+            ->where('payment_date >=', $monthStart)
+            ->where('payment_date <=', $monthEnd)
             ->get()->getRow();
         $monthlyCashReceipts = (float) ($rcpRow->amount ?? 0);
 
@@ -44,8 +47,7 @@ class Dashboard extends BaseController
 
         // 5. Faktur Terkini (5 terakhir)
         $invoiceModel = new InvoiceModel();
-        $recentInvoices = $invoiceModel->getInvoiceWithCustomer();
-        $recentInvoices = array_slice($recentInvoices, 0, 5);
+        $recentInvoices = $invoiceModel->getInvoiceWithCustomer(null, 5);
 
         // 6. Jurnal Terkini untuk ringkasan AIS (5 terakhir)
         $journalModel = new JournalModel();

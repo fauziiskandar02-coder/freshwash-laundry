@@ -21,14 +21,16 @@
             const rawTotal = qty * price;
 
             const discType = row.find('.item-disc-type').val();
-            const discVal = parseFloat(row.find('.item-disc-val').val()) || 0;
+            let discVal = Math.max(0, parseFloat(row.find('.item-disc-val').val()) || 0);
             let discAmt = 0;
 
             if (discType === 'percentage') {
+                discVal = Math.min(100, discVal);
                 discAmt = (rawTotal * discVal) / 100;
             } else if (discType === 'amount') {
                 discAmt = Math.min(rawTotal, discVal);
             }
+            discAmt = Math.min(rawTotal, Math.max(0, discAmt));
 
             const lineTotal = Math.max(0, rawTotal - discAmt);
 
@@ -106,13 +108,13 @@
                             <option value="">-- Pilih Layanan Jasa --</option>
                             ${$('#item-options-template').html()}
                         </select>
-                        <input type="text" class="form-control form-control-sm mt-1 item-name" name="item_name[]" placeholder="Deskripsi layanan...">
+                        <input type="text" class="form-control form-control-sm mt-1 item-name" name="item_name[]" placeholder="Deskripsi layanan..." required>
                     </td>
                     <td>
-                        <input type="number" step="0.01" min="0.01" class="form-control text-right item-qty" name="quantity[]" value="1.00">
+                        <input type="number" step="0.01" min="0.01" class="form-control text-right item-qty" name="quantity[]" value="1.00" required>
                     </td>
                     <td>
-                        <input type="number" step="1000" min="0" class="form-control text-right item-price" name="unit_price[]" value="0">
+                        <input type="number" step="1" min="0" class="form-control text-right item-price" name="unit_price[]" value="0" required>
                     </td>
                     <td>
                         <div class="input-group input-group-sm">

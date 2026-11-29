@@ -36,7 +36,7 @@
                     <div class="row">
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label font-weight-bold">Tarif / Harga Jual Standar (Rp) <span class="text-danger">*</span></label>
-                            <input type="number" step="1000" min="0" class="form-control font-weight-bold" name="sell_price" value="<?= old('sell_price', (float)($item['sell_price'] ?? 0)) ?>" required>
+                            <input type="number" step="1" min="0" class="form-control font-weight-bold" name="sell_price" value="<?= old('sell_price', (float)($item['sell_price'] ?? 0)) ?>" required>
                         </div>
                         <div class="col-md-6 form-group mb-3">
                             <label class="form-label font-weight-bold">Satuan Layanan</label>

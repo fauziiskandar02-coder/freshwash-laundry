@@ -8,8 +8,7 @@
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.2/css/all.css">
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= base_url('css/freshwash-theme.css') ?>">
-    <link rel="stylesheet" href="<?= base_url('css/laundry-bubbles.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/antigravity.css') ?>">
 
     <style>
         body {

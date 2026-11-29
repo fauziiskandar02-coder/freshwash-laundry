@@ -96,10 +96,10 @@ class ReturnController extends BaseController
             return redirect()->back()->withInput()->with('error', 'Faktur Penjualan tidak valid.');
         }
 
-        $itemNames  = $this->request->getPost('item_name') ?? [];
-        $itemIds    = $this->request->getPost('item_id') ?? [];
-        $quantities = $this->request->getPost('quantity') ?? [];
-        $unitPrices = $this->request->getPost('unit_price') ?? [];
+        $itemNames  = array_values((array) ($this->request->getPost('item_name') ?? []));
+        $itemIds    = array_values((array) ($this->request->getPost('item_id') ?? []));
+        $quantities = array_values((array) ($this->request->getPost('quantity') ?? []));
+        $unitPrices = array_values((array) ($this->request->getPost('unit_price') ?? []));
 
         if (empty($itemNames)) {
             return redirect()->back()->withInput()->with('error', 'Minimal satu item harus dipilih untuk retur.');
@@ -117,14 +117,14 @@ class ReturnController extends BaseController
             $linesData = [];
 
             for ($i = 0; $i < count($itemNames); $i++) {
-                $qty = (float) ($quantities[$i] ?? 1);
-                $price = (float) ($unitPrices[$i] ?? 0);
+                $qty = max(0, (float) ($quantities[$i] ?? 1));
+                $price = max(0, (float) ($unitPrices[$i] ?? 0));
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
 
                 $linesData[] = [
                     'item_id'    => !empty($itemIds[$i]) ? (int) $itemIds[$i] : null,
-                    'item_name'  => trim($itemNames[$i]),
+                    'item_name'  => trim((string) ($itemNames[$i] ?? '')),
                     'quantity'   => $qty,
                     'unit_price' => $price,
                     'line_total' => $lineTotal,
@@ -136,6 +136,11 @@ class ReturnController extends BaseController
             $taxRate = $isPkp ? (float) $invoice['tax_rate'] : 0.00;
             $taxAmount = $isPkp ? round(($subtotal * $taxRate) / 100, 2) : 0.00;
             $grandTotal = $subtotal + $taxAmount;
+
+            if ($grandTotal > ((float) $invoice['grand_total'] + 0.01)) {
+                $db->transRollback();
+                return redirect()->back()->withInput()->with('error', 'Total nilai retur melebihi total faktur asal (' . format_rupiah($invoice['grand_total']) . ').');
+            }
 
             $returnData = [
                 'return_number' => $returnNumber,

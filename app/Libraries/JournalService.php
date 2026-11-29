@@ -165,6 +165,9 @@ class JournalService
         }
 
         $invoice = $this->db->table('invoices')->where('id', $receipt['invoice_id'])->get()->getRowArray();
+        if (!$invoice) {
+            throw new Exception("Faktur ID {$receipt['invoice_id']} tidak ditemukan untuk penerimaan kas.");
+        }
         $customer = $this->db->table('customers')->where('id', $invoice['customer_id'])->get()->getRowArray();
         $customerName = $customer ? $customer['name'] : 'Pelanggan';
 
@@ -232,6 +235,9 @@ class JournalService
         }
 
         $invoice = $this->db->table('invoices')->where('id', $return['invoice_id'])->get()->getRowArray();
+        if (!$invoice) {
+            throw new Exception("Faktur ID {$return['invoice_id']} tidak ditemukan untuk retur penjualan.");
+        }
         $customer = $this->db->table('customers')->where('id', $invoice['customer_id'])->get()->getRowArray();
         $customerName = $customer ? $customer['name'] : 'Pelanggan';
 

@@ -71,7 +71,7 @@ class ReceiptController extends BaseController
             'payment_date'   => 'required|valid_date',
             'amount'         => 'required|numeric|greater_than[0]',
             'payment_method' => 'required|in_list[cash,transfer,other]',
-            'account_code'   => 'required',
+            'account_code'   => 'required|in_list[1100,1110]',
         ];
 
         if (!$this->validate($rules)) {
@@ -81,19 +81,20 @@ class ReceiptController extends BaseController
         $invoiceId = (int) $this->request->getPost('invoice_id');
         $amount    = (float) $this->request->getPost('amount');
 
-        $invoice = $this->invoiceModel->find($invoiceId);
-        if (!$invoice) {
-            return redirect()->back()->withInput()->with('error', 'Faktur Penjualan tidak valid.');
-        }
-
-        $remaining = (float)$invoice['grand_total'] - (float)$invoice['paid_amount'];
-        if ($amount > ($remaining + 0.01)) {
-            return redirect()->back()->withInput()->with('error', 'Jumlah pembayaran melebihi sisa piutang (Sisa: ' . format_rupiah($remaining) . ').');
-        }
-
         $db->transBegin();
 
         try {
+            $invoice = $db->table('invoices')->where('id', $invoiceId)->get()->getRowArray();
+            if (!$invoice) {
+                $db->transRollback();
+                return redirect()->back()->withInput()->with('error', 'Faktur Penjualan tidak valid.');
+            }
+
+            $remaining = (float)$invoice['grand_total'] - (float)$invoice['paid_amount'];
+            if ($amount > ($remaining + 0.01)) {
+                $db->transRollback();
+                return redirect()->back()->withInput()->with('error', 'Jumlah pembayaran melebihi sisa piutang (Sisa: ' . format_rupiah($remaining) . ').');
+            }
             $receiptNumber = trim($this->request->getPost('receipt_number') ?? '');
             if (empty($receiptNumber)) {
                 $receiptNumber = generate_doc_number('RCP', 'receipts', 'receipt_number', $db);

@@ -105,7 +105,22 @@ class CustomerController extends BaseController
 
     public function delete($id)
     {
-        $this->customerModel->delete($id);
-        return redirect()->to(base_url('customers'))->with('success', 'Data pelanggan berhasil dihapus.');
+        $customer = $this->customerModel->find($id);
+        if (!$customer) {
+            return redirect()->to(base_url('customers'))->with('error', 'Pelanggan tidak ditemukan.');
+        }
+
+        $db = \Config\Database::connect();
+        $hasInvoices = $db->table('invoices')->where('customer_id', $id)->countAllResults() > 0;
+        if ($hasInvoices) {
+            return redirect()->to(base_url('customers'))->with('error', 'Pelanggan tidak dapat dihapus karena sudah memiliki riwayat transaksi faktur. Nonaktifkan saja statusnya.');
+        }
+
+        try {
+            $this->customerModel->delete($id);
+            return redirect()->to(base_url('customers'))->with('success', 'Data pelanggan berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->to(base_url('customers'))->with('error', 'Gagal menghapus pelanggan: data masih terkait transaksi.');
+        }
     }
 }

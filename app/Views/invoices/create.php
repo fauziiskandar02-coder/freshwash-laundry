@@ -89,7 +89,7 @@
                                     <label class="custom-control-label font-weight-bold" for="is_pkp">Pungut PPN (Faktur PKP)</label>
                                 </div>
                                 <div id="tax-rate-container" class="d-flex align-items-center" style="gap: 6px;">
-                                    <input type="number" step="0.5" min="0" max="100" class="form-control form-control-sm text-right font-weight-bold" style="width: 75px;" id="tax_rate" name="tax_rate" value="<?= esc($defaultTaxRate) ?>">
+                                    <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm text-right font-weight-bold" style="width: 75px;" id="tax_rate" name="tax_rate" value="<?= esc($defaultTaxRate) ?>">
                                     <span class="small font-weight-bold">%</span>
                                 </div>
                             </div>
@@ -137,7 +137,7 @@
                                         <input type="number" step="0.01" min="0.01" class="form-control text-right item-qty" name="quantity[]" value="1.00" required>
                                     </td>
                                     <td>
-                                        <input type="number" step="1000" min="0" class="form-control text-right item-price" name="unit_price[]" value="0" required>
+                                        <input type="number" step="1" min="0" class="form-control text-right item-price" name="unit_price[]" value="0" required>
                                     </td>
                                     <td>
                                         <div class="input-group input-group-sm">
@@ -253,7 +253,7 @@
 <template id="item-options-template">
     <?php foreach ($items as $item): ?>
         <option value="<?= $item['id'] ?>" data-name="<?= esc($item['name']) ?>" data-price="<?= (float)$item['sell_price'] ?>">
-            <?= esc($item['code']) ?> &bull; <?= esc($item['name']) ?> (<?= format_rupiah($item['sell_price']) ?>)
+            <?= esc($item['code']) ?> &bull; <?= esc($item['name']) ?> (<?= format_rupiah($item['sell_price']) ?>/<?= esc($item['unit']) ?>)
         </option>
     <?php endforeach; ?>
 </template>

@@ -161,8 +161,9 @@
 
             // Load Optimized GLB
             const loader = new THREE.GLTFLoader();
+            const modelUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/models/mascot.glb';
             loader.load(
-                '/models/mascot.glb',
+                modelUrl,
                 function(gltf) {
                     const loadingBox = document.getElementById('mascot-loading-box');
                     if (loadingBox) loadingBox.remove();

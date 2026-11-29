@@ -186,22 +186,33 @@
                 return;
             }
 
+            const escapeHtml = (str) => String(str || '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+
             $.getJSON('<?= base_url('returns/ajax-lines') ?>/' + invId, function(data) {
                 if (data.status === 'success') {
                     activeIsPkp = parseInt(data.invoice.is_pkp);
                     activeTaxRate = parseFloat(data.invoice.tax_rate) || 0;
 
+                    if (!data.lines || data.lines.length === 0) {
+                        $('#return-lines-tbody').html('<tr><td colspan="5" class="text-center py-4 text-muted">Faktur ini tidak memiliki baris layanan.</td></tr>');
+                        calculateReturnTotals();
+                        return;
+                    }
+
                     let rows = '';
                     $.each(data.lines, function(index, line) {
+                        const safeName = escapeHtml(line.item_name);
                         rows += `
                             <tr class="ret-line-row">
                                 <td>
-                                    <strong class="text-dark">${line.item_name}</strong>
-                                    <input type="hidden" name="item_name[]" value="${line.item_name}">
+                                    <strong class="text-dark">${safeName}</strong>
+                                    <input type="hidden" name="item_name[]" value="${safeName}">
                                     <input type="hidden" name="item_id[]" value="${line.item_id || ''}">
                                 </td>
                                 <td>
-                                    <input type="number" step="0.01" min="0.01" max="${line.quantity}" class="form-control form-control-sm text-center ret-qty" name="quantity[]" value="${line.quantity}">
+                                    <input type="number" step="0.01" min="0.01" max="${line.quantity}" class="form-control form-control-sm text-center ret-qty" name="quantity[]" value="${line.quantity}" required>
                                     <small class="text-muted d-block text-center">Maks: ${line.quantity}</small>
                                 </td>
                                 <td>
@@ -221,7 +232,11 @@
 
                     $('#return-lines-tbody').html(rows);
                     calculateReturnTotals();
+                } else {
+                    $('#return-lines-tbody').html('<tr><td colspan="5" class="text-center py-4 text-danger">Gagal memuat data item faktur.</td></tr>');
                 }
+            }).fail(function() {
+                $('#return-lines-tbody').html('<tr><td colspan="5" class="text-center py-4 text-danger">Terjadi kesalahan jaringan saat mengambil item faktur.</td></tr>');
             });
         });
 
@@ -231,7 +246,17 @@
 
         $(document).on('click', '.btn-del-ret-line', function() {
             $(this).closest('tr.ret-line-row').remove();
+            if ($('#return-lines-tbody tr.ret-line-row').length === 0) {
+                $('#return-lines-tbody').html('<tr><td colspan="5" class="text-center py-4 text-muted">Semua item dihapus. Pilih ulang faktur rujukan jika ingin meretur.</td></tr>');
+            }
             calculateReturnTotals();
+        });
+
+        $('form').on('submit', function(e) {
+            if ($('#return-lines-tbody tr.ret-line-row').length === 0) {
+                e.preventDefault();
+                alert('Minimal satu item layanan harus dipilih untuk diproses retur.');
+            }
         });
 
         if ($('#invoice_id').val()) {

@@ -32,6 +32,11 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <?php if (empty($users)): ?>
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">Belum ada data pengguna terdaftar.</td>
+                        </tr>
+                    <?php else: ?>
                     <?php foreach ($users as $u): ?>
                         <tr>
                             <td>
@@ -66,6 +71,7 @@
                             </td>
                         </tr>
                     <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>

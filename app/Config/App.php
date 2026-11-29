@@ -22,8 +22,8 @@ class App extends BaseConfig
     {
         parent::__construct();
 
-        // Dynamically detect Vercel / Cloud URL
-        if (isset($_SERVER['HTTP_HOST'])) {
+        // Dynamically detect Vercel / Cloud URL safely
+        if (isset($_SERVER['HTTP_HOST']) && preg_match('/^[a-zA-Z0-9\.\-:]+$/', $_SERVER['HTTP_HOST'])) {
             $proto = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on')
                 || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
                 ? 'https' : 'http';
@@ -146,7 +146,7 @@ class App extends BaseConfig
      * @see https://www.php.net/manual/en/timezones.php for list of timezones
      *      supported by PHP.
      */
-    public string $appTimezone = 'UTC';
+    public string $appTimezone = 'Asia/Jakarta';
 
     /**
      * --------------------------------------------------------------------------

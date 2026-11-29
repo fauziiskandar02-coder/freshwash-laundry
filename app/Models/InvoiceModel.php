@@ -18,7 +18,7 @@ class InvoiceModel extends Model
     ];
     protected $useTimestamps    = true;
 
-    public function getInvoiceWithCustomer($id = null)
+    public function getInvoiceWithCustomer($id = null, ?int $limit = null)
     {
         $builder = $this->select('invoices.*, customers.name as customer_name, customers.code as customer_code, customers.phone as customer_phone, customers.email as customer_email, customers.address as customer_address, users.name as creator_name')
             ->join('customers', 'customers.id = invoices.customer_id', 'left')
@@ -28,6 +28,11 @@ class InvoiceModel extends Model
             return $builder->where('invoices.id', $id)->first();
         }
 
-        return $builder->orderBy('invoices.invoice_date', 'DESC')->orderBy('invoices.id', 'DESC')->findAll();
+        $builder->orderBy('invoices.invoice_date', 'DESC')->orderBy('invoices.id', 'DESC');
+        if ($limit !== null) {
+            return $builder->findAll($limit);
+        }
+
+        return $builder->findAll();
     }
 }

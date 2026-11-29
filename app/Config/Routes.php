@@ -39,7 +39,6 @@ $routes->group('', ['filter' => 'auth'], function($routes) {
     $routes->get('invoices/(:num)/print', 'InvoiceController::printInvoice/$1');
     $routes->get('invoices/(:num)/print-thermal', 'InvoiceController::printThermal/$1');
     $routes->post('invoices/(:num)/update-status', 'InvoiceController::updateProcessStatus/$1');
-    $routes->get('invoices/delete/(:num)', 'InvoiceController::delete/$1');
 
     // Transaksi: Penerimaan Kas (Admin & Kasir)
     $routes->get('receipts', 'ReceiptController::index');
@@ -73,8 +72,9 @@ $routes->group('', ['filter' => 'auth'], function($routes) {
         $routes->get('items/delete/(:num)', 'ItemController::delete/$1');
     });
 
-    // Laporan, Pengaturan, & Manajemen User (Khusus Admin)
+    // Laporan, Pengaturan, Hapus Faktur & Manajemen User (Khusus Admin)
     $routes->group('', ['filter' => 'role:admin'], function($routes) {
+        $routes->get('invoices/delete/(:num)', 'InvoiceController::delete/$1');
         $routes->get('reports/sales', 'ReportController::sales');
         $routes->get('reports/sales/print', 'ReportController::salesPrint');
         $routes->get('reports/sales/export-csv', 'ReportController::exportSalesCsv');

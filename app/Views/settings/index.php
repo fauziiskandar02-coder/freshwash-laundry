@@ -36,7 +36,7 @@
                     <div class="form-group mb-4">
                         <label class="form-label font-weight-bold">Tarif PPN Standar (%)</label>
                         <div class="input-group" style="max-width: 200px;">
-                            <input type="number" step="0.5" min="0" max="100" class="form-control font-weight-bold" name="default_tax_rate" value="<?= esc($settings['default_tax_rate'] ?? '12.00') ?>" required>
+                            <input type="number" step="0.01" min="0" max="100" class="form-control font-weight-bold" name="default_tax_rate" value="<?= esc($settings['default_tax_rate'] ?? '12.00') ?>" required>
                             <div class="input-group-append">
                                 <span class="input-group-text font-weight-bold">%</span>
                             </div>
@@ -94,6 +94,11 @@
                             </tr>
                         </thead>
                         <tbody>
+                            <?php if (empty($coa)): ?>
+                                <tr>
+                                    <td colspan="4" class="text-center py-3 text-muted">Belum ada data Bagan Akun (COA).</td>
+                                </tr>
+                            <?php else: ?>
                             <?php foreach ($coa as $acc): ?>
                                 <tr>
                                     <td><strong class="text-primary"><?= esc($acc['account_code']) ?></strong></td>
@@ -108,6 +113,7 @@
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>

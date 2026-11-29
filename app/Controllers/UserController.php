@@ -85,11 +85,21 @@ class UserController extends BaseController
             return redirect()->back()->withInput()->with('error', $this->validator->listErrors());
         }
 
+        $role     = $this->request->getPost('role');
+        $isActive = $this->request->getPost('is_active') !== null ? 1 : 0;
+
+        // Cegah admin menurunkan role atau menonaktifkan akunnya sendiri
+        if ((int) $id === (int) session()->get('user_id')) {
+            if ($role !== 'admin' || $isActive !== 1) {
+                return redirect()->back()->withInput()->with('error', 'Anda tidak dapat menurunkan role atau menonaktifkan akun Anda sendiri yang sedang aktif.');
+            }
+        }
+
         $updateData = [
             'name'      => trim($this->request->getPost('name')),
             'email'     => strtolower(trim($this->request->getPost('email'))),
-            'role'      => $this->request->getPost('role'),
-            'is_active' => $this->request->getPost('is_active') !== null ? 1 : 0,
+            'role'      => $role,
+            'is_active' => $isActive,
         ];
 
         // Ganti password jika diisi
@@ -118,7 +128,11 @@ class UserController extends BaseController
             return redirect()->to(base_url('users'))->with('error', 'Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.');
         }
 
-        $this->userModel->delete($id);
-        return redirect()->to(base_url('users'))->with('success', 'Pengguna berhasil dihapus.');
+        try {
+            $this->userModel->delete($id);
+            return redirect()->to(base_url('users'))->with('success', 'Pengguna berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->to(base_url('users'))->with('error', 'Pengguna tidak dapat dihapus karena masih terkait riwayat transaksi. Nonaktifkan saja statusnya.');
+        }
     }
 }
